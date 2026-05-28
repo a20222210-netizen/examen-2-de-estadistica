@@ -1,0 +1,416 @@
+---
+title: "examen sustitutorio"
+output: html_document
+date: "2026-05-27"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r}
+# =============================================
+# PASO 3: Cargar librerías y datos
+# =============================================
+library(readxl)
+library(dplyr)
+library(psych)
+```
+
+
+
+```{r}
+# Esto abre una ventana para buscar el archivo manualmente
+hogar_raw <- read_excel(file.choose(), sheet = "Output", skip = 4)
+```
+```{r}
+vivienda_raw <- read_excel(file.choose(), sheet = "Output", skip = 4)
+```
+
+
+
+```{r}
+# =============================================
+# PASO 4: Limpiar datos de HOGAR
+# =============================================
+
+# Ver los nombres de las columnas
+colnames(hogar_raw)
+```
+
+
+```{r}
+# =============================================
+# PASO 4: Limpiar datos de HOGAR
+# =============================================
+
+# Quedarnos solo con Provincia, columnas "Sí tiene" y sus Totales
+hogar_limpio <- data.frame(
+  Provincia = hogar_raw$Provincia,
+  
+  # Calculamos proporciones: Sí tiene / Total
+  equipo_sonido  = hogar_raw$`Sí tiene equipo de sonido`  / hogar_raw$`Total...6`,
+  televisor      = hogar_raw$`Sí tiene televisor a color`  / hogar_raw$`Total...9`,
+  cocina_gas     = hogar_raw$`Sí tiene cocina a gas`       / hogar_raw$`Total...12`,
+  refrigeradora  = hogar_raw$`Sí tiene refrigeradora o congeladora` / hogar_raw$`Total...15`,
+  lavadora       = hogar_raw$`Sí tiene lavadora de ropa`   / hogar_raw$`Total...18`,
+  microondas     = hogar_raw$`Sí tiene horno microondas`   / hogar_raw$`Total...21`,
+  licuadora      = hogar_raw$`Sí tiene licuadora`          / hogar_raw$`Total...24`,
+  plancha        = hogar_raw$`Sí tiene plancha eléctrica`  / hogar_raw$`Total...27`,
+  computadora    = hogar_raw$`Sí tiene computadora/Laptop/Tablet` / hogar_raw$`Total...30`,
+  celular        = hogar_raw$`Sí tiene teléfono celular`   / hogar_raw$`Total...33`,
+  telefono_fijo  = hogar_raw$`Sí tiene teléfono fijo`      / hogar_raw$`Total...36`,
+  tv_cable       = hogar_raw$`Sí tiene conexión a TV por cable o satelital` / hogar_raw$`Total...39`,
+  internet       = hogar_raw$`Sí tiene conexión a internet`/ hogar_raw$`Total...42`,
+  automovil      = hogar_raw$`Sí tiene automóvil, camioneta` / hogar_raw$`Total...45`,
+  motocicleta    = hogar_raw$`Sí tiene motocicleta`        / hogar_raw$`Total...48`
+)
+
+# Eliminar filas con NA (filas vacías del Excel)
+hogar_limpio <- hogar_limpio[!is.na(hogar_limpio$Provincia), ]
+
+# Ver resultado
+head(hogar_limpio)
+```
+
+
+```{r}
+# =============================================
+# PASO 5: Pre-condiciones para el índice de HOGAR
+# =============================================
+
+# Usamos solo las columnas numéricas (sin Provincia)
+hogar_num <- hogar_limpio[, -1]
+
+# Test de Bartlett: ¿las variables están correlacionadas?
+cortest.bartlett(cor(hogar_num), n = nrow(hogar_num))
+
+# KMO: ¿qué tan adecuados son los datos para un índice?
+KMO(hogar_num)
+```
+
+
+
+
+
+```{r}
+# =============================================
+# PASO 6: Calcular el índice de HOGAR
+# =============================================
+
+# Calcular componentes principales
+indice_hogar <- principal(hogar_num, nfactors = 1, rotate = "none")
+
+# Ver resultados
+print(indice_hogar$loadings, cutoff = 0)
+
+# Ver varianza explicada
+print(indice_hogar)
+```
+
+
+
+```{r}
+# Ver columnas de vivienda
+colnames(vivienda_raw)
+```
+
+
+```{r}
+# =============================================
+# PASO 4B: Limpiar datos de VIVIENDA
+# =============================================
+
+vivienda_limpio <- data.frame(
+  Provincia = vivienda_raw$Provincia,
+  
+  # PAREDES (sin "Otro material")
+  pared_ladrillo = vivienda_raw$`Ladrillo o bloque de cemento`          / vivienda_raw$`Total...13`,
+  pared_piedra   = vivienda_raw$`Piedra o sillar con cal o cemento`     / vivienda_raw$`Total...13`,
+  pared_adobe    = vivienda_raw$`Adobe`                                 / vivienda_raw$`Total...13`,
+  pared_tapia    = vivienda_raw$`Tapia`                                 / vivienda_raw$`Total...13`,
+  pared_quincha  = vivienda_raw$`Quincha (caña con barro)`              / vivienda_raw$`Total...13`,
+  pared_piedbarro= vivienda_raw$`Piedra con barro`                      / vivienda_raw$`Total...13`,
+  pared_madera   = vivienda_raw$`Madera (pona, tornillo etc.)`          / vivienda_raw$`Total...13`,
+  pared_triplay  = vivienda_raw$`Triplay / calamina / estera`           / vivienda_raw$`Total...13`,
+  
+  # TECHOS (sin "Otro material")
+  techo_concreto = vivienda_raw$`Concreto armado`                       / vivienda_raw$`Total...22`,
+  techo_madera   = vivienda_raw$`Madera`                                / vivienda_raw$`Total...22`,
+  techo_tejas    = vivienda_raw$`Tejas`                                 / vivienda_raw$`Total...22`,
+  techo_calamina = vivienda_raw$`Planchas de calamina, fibra de cemento o similares` / vivienda_raw$`Total...22`,
+  techo_cana     = vivienda_raw$`Caña o estera con torta de barro o cemento` / vivienda_raw$`Total...22`,
+  techo_triplay  = vivienda_raw$`Triplay / estera / carrizo`            / vivienda_raw$`Total...22`,
+  techo_paja     = vivienda_raw$`Paja, hoja de palmera y similares`     / vivienda_raw$`Total...22`,
+  
+  # PISOS (sin "Otro material")
+  piso_parquet   = vivienda_raw$`Parquet o madera pulida`               / vivienda_raw$`Total...30`,
+  piso_laminas   = vivienda_raw$`Láminas asfálticas, vinílicos o similares` / vivienda_raw$`Total...30`,
+  piso_losetas   = vivienda_raw$`Losetas, terrazos, cerámicos o similares` / vivienda_raw$`Total...30`,
+  piso_madera    = vivienda_raw$`Madera (pona, tornillo, etc.)`         / vivienda_raw$`Total...30`,
+  piso_cemento   = vivienda_raw$`Cemento`                               / vivienda_raw$`Total...30`,
+  piso_tierra    = vivienda_raw$`Tierra`                                / vivienda_raw$`Total...30`
+)
+
+# Eliminar filas con NA
+vivienda_limpio <- vivienda_limpio[!is.na(vivienda_limpio$Provincia), ]
+
+# Ver resultado
+head(vivienda_limpio)
+```
+
+
+```{r}
+# =============================================
+# PASO 5B: Pre-condiciones para el índice de VIVIENDA
+# =============================================
+
+# Usamos solo las columnas numéricas (sin Provincia)
+vivienda_num <- vivienda_limpio[, -1]
+
+# Test de Bartlett
+cortest.bartlett(cor(vivienda_num), n = nrow(vivienda_num))
+
+# KMO
+KMO(vivienda_num)
+
+```
+
+```{r}
+# Calcular índice de vivienda de todas formas
+indice_vivienda <- principal(vivienda_num, nfactors = 1, rotate = "none")
+print(indice_vivienda$loadings, cutoff = 0)
+print(indice_vivienda)
+```
+
+```{r}
+# Extraer los scores de cada índice
+score_hogar    <- indice_hogar$scores
+score_vivienda <- indice_vivienda$scores
+
+# Calcular correlación
+cor(score_hogar, score_vivienda)
+```
+
+
+## pregunta dos
+
+```{r}
+# Cargar datos de votación
+votos_raw <- read_excel(file.choose())
+head(votos_raw)
+colnames(votos_raw)
+```
+
+
+```{r}
+# Ver todos los valores únicos de Distrito electoral
+unique(votos_raw$`Distrito electoral`)
+
+# Ver qué organizaciones políticas hay
+unique(votos_raw$`Organización Política`)
+
+# Cuántas filas tiene el dataset
+nrow(votos_raw)
+```
+
+```{r}
+# Ver las primeras filas de la hoja provincial
+votos_prov <- read_excel(file.choose(), sheet = "Nivel_Provincial")
+
+head(votos_prov, 20)
+colnames(votos_prov)
+```
+
+
+```{r}
+# =============================================
+# PASO 1: Calcular ratio Castillo/Keiko por provincia
+# =============================================
+
+# Filtrar solo Castillo y Keiko
+castillo <- votos_prov[votos_prov$`Organización Política` == "PARTIDO POLITICO NACIONAL PERU LIBRE", ]
+keiko    <- votos_prov[votos_prov$`Organización Política` == "FUERZA POPULAR", ]
+
+# Crear tabla con el ratio
+votos_limpio <- data.frame(
+  Provincia = castillo$Provincia,
+  Region    = castillo$Region,
+  votos_castillo = castillo$Votos,
+  votos_keiko    = keiko$Votos,
+  ratio_castillo_keiko = castillo$Votos / keiko$Votos
+)
+
+# Ver resultado
+head(votos_limpio)
+nrow(votos_limpio)
+```
+
+
+```{r}
+# Ver cómo están los nombres en hogar_limpio
+head(hogar_limpio$Provincia)
+
+# Ver cómo están en votos_limpio
+head(votos_limpio$Provincia)
+```
+
+
+
+```{r}
+# =============================================
+# PASO 2: Estandarizar nombres de provincia
+# =============================================
+
+# Instalar paquete para eliminar tildes
+install.packages("stringi")
+library(stringi)
+
+# Extraer solo el nombre de provincia (después de ": ")
+# y convertir a mayúsculas sin tildes
+hogar_limpio$prov_key <- toupper(
+  stri_trans_general(
+    sub(".*: ", "", hogar_limpio$Provincia),
+    "Latin-ASCII"
+  )
+)
+
+vivienda_limpio$prov_key <- toupper(
+  stri_trans_general(
+    sub(".*: ", "", vivienda_limpio$Provincia),
+    "Latin-ASCII"
+  )
+)
+
+votos_limpio$prov_key <- toupper(
+  stri_trans_general(
+    votos_limpio$Provincia,
+    "Latin-ASCII"
+  )
+)
+
+# Verificar que coincidan
+head(hogar_limpio$prov_key)
+head(votos_limpio$prov_key)
+
+```
+
+
+
+```{r}
+# =============================================
+# PASO 3: Unir los tres datasets
+# =============================================
+
+# Agregar scores de índices directamente a los datos limpios
+hogar_limpio$indice_hogar       <- indice_hogar$scores
+vivienda_limpio$indice_vivienda <- indice_vivienda$scores
+
+# Unir hogar + votos
+datos <- merge(hogar_limpio[, c("prov_key", "indice_hogar")], 
+               votos_limpio[, c("prov_key", "ratio_castillo_keiko")], 
+               by = "prov_key")
+
+# Unir con vivienda
+datos <- merge(datos, 
+               vivienda_limpio[, c("prov_key", "indice_vivienda")], 
+               by = "prov_key")
+
+# Verificar
+nrow(datos)
+```
+
+
+```{r}
+head(datos)
+
+```
+
+
+```{r}
+# =============================================
+# PASO 4: Regresión - ratio Castillo/Keiko
+# =============================================
+
+modelo <- lm(ratio_castillo_keiko ~ indice_hogar + indice_vivienda, data = datos)
+
+summary(modelo)
+```
+
+
+```{r}
+# =============================================
+# PASO 5: Clustering con 5 grupos
+# =============================================
+
+install.packages("cluster")
+library(cluster)
+
+# Datos para clustering (los mismos índices + ratio)
+datos_cluster <- datos[, c("ratio_castillo_keiko", "indice_hogar", "indice_vivienda")]
+
+# Estandarizar
+datos_scaled <- scale(datos_cluster)
+
+# 1. K-medoides (PAM)
+pam_result <- pam(datos_scaled, k = 5)
+
+# 2. Jerárquico aglomerativo (AGNES)
+agnes_result <- agnes(datos_scaled, method = "ward")
+
+# 3. Jerárquico divisivo (DIANA)
+diana_result <- diana(datos_scaled)
+
+# Ver coeficientes de calidad
+cat("PAM - Silhouette:", mean(pam_result$silinfo$widths[,3]), "\n")
+cat("AGNES - Coeficiente:", agnes_result$ac, "\n")
+cat("DIANA - Coeficiente:", diana_result$dc, "\n")
+```
+
+```{r}
+# =============================================
+# PASO 6: Ver cluster de Urubamba en cada técnica
+# =============================================
+
+# Cortar dendogramas en 5 grupos
+agnes_grupos <- cutree(agnes_result, k = 5)
+diana_grupos <- cutree(diana_result, k = 5)
+
+# Agregar grupos al dataset
+datos$grupo_pam   <- pam_result$clustering
+datos$grupo_agnes <- agnes_grupos
+datos$grupo_diana <- diana_grupos
+
+# Buscar Urubamba
+datos[grepl("URUBAMBA", datos$prov_key), 
+      c("prov_key", "grupo_pam", "grupo_agnes", "grupo_diana")]
+```
+
+```{r}
+# =============================================
+# PASO 7: Silhouette de Urubamba en cada técnica
+# =============================================
+
+# Silhouette de PAM
+sil_pam <- silhouette(pam_result$clustering, dist(datos_scaled))
+sil_df  <- as.data.frame(sil_pam[,])
+sil_df$prov_key <- datos$prov_key
+
+# Ver silhouette de Urubamba en PAM
+sil_df[sil_df$prov_key == "URUBAMBA", ]
+
+# Silhouette de AGNES
+sil_agnes <- silhouette(agnes_grupos, dist(datos_scaled))
+sil_agnes_df <- as.data.frame(sil_agnes[,])
+sil_agnes_df$prov_key <- datos$prov_key
+sil_agnes_df[sil_agnes_df$prov_key == "URUBAMBA", ]
+
+# Silhouette de DIANA
+sil_diana <- silhouette(diana_grupos, dist(datos_scaled))
+sil_diana_df <- as.data.frame(sil_diana[,])
+sil_diana_df$prov_key <- datos$prov_key
+sil_diana_df[sil_diana_df$prov_key == "URUBAMBA", ]}
+
+```
+
